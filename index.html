@@ -5,9 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>お祝いBGM</title>
 <style>
-  :root{
-    --bg:#fff8ee; --ink:#3a2f2a; --sub:#8a7b70;
-  }
+  :root{ --bg:#fff8ee; --ink:#3a2f2a; --sub:#8a7b70; }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%}
   body{
@@ -51,68 +49,43 @@
   .sheet.open{display:flex}
   .panel{
     width:100%; max-width:720px; background:#fff; border-radius:28px 28px 0 0;
-    padding:20px 18px 28px; max-height:80vh; overflow:auto;
+    padding:20px 18px 28px; max-height:85vh; overflow:auto;
   }
   .panel h2{margin:0 0 14px; text-align:center; font-size:24px}
   .song{
-    display:flex; align-items:center; gap:12px; width:100%;
+    display:flex; align-items:center; gap:14px; width:100%;
     border:2px solid #eee; background:#fffdfb; border-radius:18px;
-    padding:16px 18px; font-size:22px; font-weight:700; margin-bottom:10px;
+    padding:14px 20px; margin-bottom:10px;
     cursor:pointer; font-family:inherit; color:var(--ink); text-align:left;
   }
   .song:active{background:#fff1e0}
-  .song .dur{margin-left:auto; font-size:15px; font-weight:500; color:var(--sub)}
+  .song .play{font-size:22px; flex:none}
+  .song .txt{display:flex; flex-direction:column; gap:4px; min-width:0}
+  .song .t{font-size:22px; font-weight:800; line-height:1.3; overflow-wrap:anywhere}
+  .song .a{font-size:15px; font-weight:500; color:var(--sub); overflow-wrap:anywhere}
+  .song .n{
+    display:inline-block; align-self:flex-start; margin-top:2px;
+    font-size:14px; font-weight:700; color:#b4561f; background:#fff1e0;
+    border-radius:999px; padding:3px 12px;
+  }
   .close-sheet{
     width:100%; padding:14px; border:none; border-radius:16px; background:#eee;
     font-size:18px; font-family:inherit; cursor:pointer; margin-top:4px;
   }
-
-  /* 再生画面 */
-  .player{
-    position:fixed; inset:0; background:#000; display:none; flex-direction:column; z-index:20;
-  }
-  .player.open{display:flex}
-  .p-top{
-    display:flex; align-items:center; justify-content:space-between; gap:12px;
-    padding:12px 16px; color:#fff; background:#111;
-  }
-  .p-title{font-size:clamp(18px,3vw,26px); font-weight:700}
-  .p-top .state{font-size:14px;opacity:.7}
-  video{flex:1; width:100%; min-height:0; background:#000; object-fit:contain}
-  .p-bottom{
-    display:flex; align-items:center; gap:14px; padding:14px 16px; background:#111; color:#fff;
-  }
-  .stop{
-    border:none; border-radius:16px; background:#e5484d; color:#fff;
-    font-size:22px; font-weight:800; padding:16px 28px; cursor:pointer; font-family:inherit;
-  }
-  .stop:active{background:#c93a3f}
-  .vol{display:flex; align-items:center; gap:10px; flex:1; min-width:0}
-  .vol input{flex:1; min-width:0; height:36px}
-  .vol span{font-size:22px}
-  .bar{position:absolute; left:0; right:0; bottom:0; height:6px; background:#333}
-  .bar i{display:block; height:100%; width:0; background:#ffb347}
-
-  .toast{
-    position:fixed; left:50%; bottom:28px; transform:translateX(-50%);
-    background:#3a2f2a; color:#fff; padding:14px 20px; border-radius:14px;
-    font-size:16px; display:none; z-index:30; max-width:90vw; text-align:center;
-  }
-  .toast.show{display:block}
 </style>
 </head>
 <body>
 
 <header>
   <h1>🎉 お祝いBGM 🎉</h1>
-  <p>ボタンを押すと、お祝いの曲が流れます。</p>
+  <p>ボタンを押して、曲を選んでください。</p>
 </header>
 
 <main>
   <div class="grid" id="grid"></div>
 </main>
 
-<!-- 曲えらび（1カテゴリに2曲以上あるときだけ表示） -->
+<!-- 曲えらび -->
 <div class="sheet" id="sheet">
   <div class="panel">
     <h2 id="sheetTitle"></h2>
@@ -121,54 +94,43 @@
   </div>
 </div>
 
-<!-- 再生画面 -->
-<div class="player" id="player">
-  <div class="p-top">
-    <div class="p-title" id="pTitle"></div>
-    <div class="state" id="pState">再生中</div>
-  </div>
-  <video id="video" playsinline preload="auto"></video>
-  <div class="p-bottom">
-    <button class="stop" type="button" id="stopBtn">■ 止める</button>
-    <label class="vol"><span>🔈</span><input type="range" id="vol" min="0" max="1" step="0.05" value="1" aria-label="音量"></label>
-  </div>
-  <div class="bar"><i id="barFill"></i></div>
-</div>
-
-<div class="toast" id="toast"></div>
-
 <script>
 (function(){
   /* =====================================================
      ★ 曲の設定 ★
-     ボタンを押すとYouTubeのリンクが新しいタブで開きます。
-     曲を増やすときは songs の中に { title:"…", url:"YouTubeのリンク" } を足すだけ。
-     （同じフォルダの動画を流したいときは url の代わりに file:"ファイル名.mp4" でもOK）
+     曲を押すとYouTubeのリンクが新しいタブで開きます。
+     曲を増やすときは songs の中に
+       { no:"番号", title:"曲名", artist:"アーティスト名", note:"注釈（なくてもOK）", url:"YouTubeのリンク" }
+     を足すだけ。songs が空のカテゴリは「準備中」になり、押せません。
      ===================================================== */
   var CATEGORIES = [
-    { id:"birthday", name:"誕生日",     emoji:"🎂", cls:"c-birthday",
-      songs:[ { title:"誕生日①", url:"https://youtu.be/_t_kjoIaySg" } ] },
+    { id:"birthday", name:"誕生日", emoji:"🎂", cls:"c-birthday",
+      songs:[
+        { no:"誕生日②", title:"Happy Birthday",     artist:"清水翔太", note:"静かめ（お客様少ないシーン）", url:"https://youtu.be/bfGPrJMyopU" },
+        { no:"誕生日③", title:"バースデーソング",   artist:"有華",     url:"https://youtu.be/D_hxm2u28kQ" },
+        { no:"誕生日④", title:"22",                 artist:"Taylor Swift", note:"若い女性グループ向け", url:"https://youtu.be/msSlZvtY0qk" }
+      ] },
 
-    { id:"anniv",    name:"記念日",     emoji:"💐", cls:"c-anniv",
-      songs:[ { title:"記念日①", url:"https://youtu.be/freIcL96CFs" } ] },
+    { id:"anniv",    name:"記念日", emoji:"💐", cls:"c-anniv",
+      songs:[
+        { no:"記念日①", title:"Romeo+Juliet -Love goes on", artist:"平井 大", url:"https://youtu.be/MccQASDA76M" },
+        { no:"記念日③", title:"Lovers",             artist:"Sumika",   url:"https://youtu.be/wejublLmEFA" }
+      ] },
 
-    { id:"farewell", name:"送別・卒業", emoji:"🌸", cls:"c-farewell",
-      songs:[ /* 例：{ title:"送別①", url:"https://youtu.be/…" } */ ] },
+    { id:"farewell", name:"送別",   emoji:"🌸", cls:"c-farewell",
+      songs:[
+        { no:"送別②",   title:"ギフト",             artist:"ET-KING",  url:"https://youtu.be/2eEzU4jAOcA" }
+      ] },
 
-    { id:"thanks",   name:"お疲れ様",   emoji:"🍻", cls:"c-thanks",
-      songs:[ /* 例：{ title:"お疲れ様①", url:"https://youtu.be/…" } */ ] }
+    { id:"thanks",   name:"なんでも", emoji:"🎵", cls:"c-thanks",
+      songs:[
+        { no:"なんでも①", title:"ともに",           artist:"WANIMA",   url:"https://youtu.be/uadSKkim7YU" },
+        { no:"なんでも②", title:"Magic",            artist:"Mrs. GREEN APPLE", url:"https://youtu.be/P-vyv-nQcHg" }
+      ] }
   ];
 
   var $ = function(id){ return document.getElementById(id); };
   var grid=$("grid"), sheet=$("sheet"), sheetTitle=$("sheetTitle"), songList=$("songList");
-  var player=$("player"), video=$("video"), pTitle=$("pTitle"), pState=$("pState");
-  var barFill=$("barFill"), toastEl=$("toast"), toastTimer=null;
-
-  function toast(msg){
-    toastEl.textContent = msg; toastEl.classList.add("show");
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(function(){ toastEl.classList.remove("show"); }, 4000);
-  }
 
   /* カテゴリボタンを作る */
   CATEGORIES.forEach(function(cat){
@@ -178,12 +140,9 @@
     var n = cat.songs.length;
     b.innerHTML = '<span class="emoji">'+cat.emoji+'</span>'
                 + '<span class="name">'+cat.name+'</span>'
-                + '<span class="count">'+(n ? (n>1 ? n+'曲' : '') : '準備中')+'</span>';
+                + '<span class="count">'+(n ? n+'曲' : '準備中')+'</span>';
     if(!n) b.disabled = true;
-    b.addEventListener("click", function(){
-      if(n === 1) play(cat, cat.songs[0]);
-      else openSheet(cat);
-    });
+    b.addEventListener("click", function(){ openSheet(cat); });
     grid.appendChild(b);
   });
 
@@ -194,9 +153,15 @@
     cat.songs.forEach(function(s){
       var b = document.createElement("button");
       b.type = "button"; b.className = "song";
-      b.innerHTML = '<span>▶</span><span></span>';
-      b.children[1].textContent = s.title;
-      b.addEventListener("click", function(){ closeSheet(); play(cat, s); });
+      b.innerHTML = '<span class="play">▶</span><span class="txt"><span class="t"></span><span class="a"></span><span class="n"></span></span>';
+      b.querySelector(".t").textContent = s.title;
+      b.querySelector(".a").textContent = s.artist + "　／　" + s.no;
+      var nEl = b.querySelector(".n");
+      if(s.note){ nEl.textContent = s.note; } else { nEl.remove(); }
+      b.addEventListener("click", function(){
+        closeSheet();
+        window.open(s.url, "_blank", "noopener");
+      });
       songList.appendChild(b);
     });
     sheet.classList.add("open");
@@ -204,50 +169,7 @@
   function closeSheet(){ sheet.classList.remove("open"); }
   $("sheetClose").addEventListener("click", closeSheet);
   sheet.addEventListener("click", function(e){ if(e.target === sheet) closeSheet(); });
-
-  /* 再生 */
-  function play(cat, song){
-    if(song.url){ window.open(song.url, "_blank", "noopener"); return; }
-    pTitle.textContent = cat.emoji + " " + cat.name + "　" + song.title;
-    pState.textContent = "読み込み中…";
-    barFill.style.width = "0";
-    player.classList.add("open");
-    video.src = encodeURI(song.file);
-    video.currentTime = 0;
-    var p = video.play();
-    if(p && p.catch){
-      p.catch(function(err){
-        if(err && err.name === "NotAllowedError"){ pState.textContent = "画面をタップで再生"; }
-      });
-    }
-  }
-
-  /* 止める（最後まで流れたときも同じ処理） */
-  function stopAndClose(){
-    video.pause();
-    video.removeAttribute("src");
-    video.load();
-    player.classList.remove("open");
-  }
-
-  video.addEventListener("playing", function(){ pState.textContent = "再生中"; });
-  video.addEventListener("timeupdate", function(){
-    if(video.duration) barFill.style.width = (video.currentTime / video.duration * 100) + "%";
-  });
-  video.addEventListener("ended", stopAndClose);   // ★最後まで流れたら自動で止まって一覧に戻る
-  video.addEventListener("error", function(){
-    if(!player.classList.contains("open")) return;
-    var f = decodeURI(video.getAttribute("src") || "");
-    stopAndClose();
-    toast("動画ファイルが見つかりません：" + f);
-  });
-  video.addEventListener("click", function(){ if(video.paused && player.classList.contains("open")) video.play(); });
-
-  $("stopBtn").addEventListener("click", stopAndClose);
-  $("vol").addEventListener("input", function(e){ video.volume = parseFloat(e.target.value); });
-  document.addEventListener("keydown", function(e){
-    if(e.key === "Escape"){ stopAndClose(); closeSheet(); }
-  });
+  document.addEventListener("keydown", function(e){ if(e.key === "Escape") closeSheet(); });
 })();
 </script>
 </body>
