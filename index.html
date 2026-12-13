@@ -102,23 +102,29 @@
      曲を増やすときは songs の中に
        { no:"番号", title:"曲名", artist:"アーティスト名", note:"注釈（なくてもOK）", url:"YouTubeのリンク" }
      を足すだけ。songs が空のカテゴリは「準備中」になり、押せません。
+     title / artist が空 "" の曲は、番号（誕生日①など）だけを表示します。
      ===================================================== */
   var CATEGORIES = [
     { id:"birthday", name:"誕生日", emoji:"🎂", cls:"c-birthday",
       songs:[
+        { no:"誕生日①", title:"バースデーソング", artist:"落合渉", url:"https://youtu.be/9rpEOQtzHOE" },
         { no:"誕生日②", title:"Happy Birthday",     artist:"清水翔太", note:"静かめ（お客様少ないシーン）", url:"https://youtu.be/bfGPrJMyopU" },
         { no:"誕生日③", title:"バースデーソング",   artist:"有華",     url:"https://youtu.be/D_hxm2u28kQ" },
-        { no:"誕生日④", title:"22",                 artist:"Taylor Swift", note:"若い女性グループ向け", url:"https://youtu.be/msSlZvtY0qk" }
+        { no:"誕生日④", title:"22",                 artist:"Taylor Swift", note:"若い女性グループ向け", url:"https://youtu.be/msSlZvtY0qk" },
+        { no:"誕生日⑤", title:"Happy Birthday", artist:"山猿", url:"https://youtu.be/61itxXNGs_c" }
       ] },
 
     { id:"anniv",    name:"記念日", emoji:"💐", cls:"c-anniv",
       songs:[
         { no:"記念日①", title:"Romeo+Juliet -Love goes on", artist:"平井 大", url:"https://youtu.be/MccQASDA76M" },
-        { no:"記念日③", title:"Lovers",             artist:"Sumika",   url:"https://youtu.be/wejublLmEFA" }
+        { no:"記念日②", title:"花束", artist:"back number", url:"https://youtu.be/79UFJEF1qFo" },
+        { no:"記念日③", title:"Lovers",             artist:"Sumika",   url:"https://youtu.be/wejublLmEFA" },
+        { no:"記念日④", title:"結び", artist:"Ayumu Imazu", url:"https://youtu.be/qoCgit9VX54" }
       ] },
 
     { id:"farewell", name:"送別",   emoji:"🌸", cls:"c-farewell",
       songs:[
+        { no:"送別①", title:"僕らまた", artist:"SG", url:"https://youtu.be/l5Ukdbais78" },
         { no:"送別②",   title:"ギフト",             artist:"ET-KING",  url:"https://youtu.be/2eEzU4jAOcA" }
       ] },
 
@@ -154,8 +160,10 @@
       var b = document.createElement("button");
       b.type = "button"; b.className = "song";
       b.innerHTML = '<span class="play">▶</span><span class="txt"><span class="t"></span><span class="a"></span><span class="n"></span></span>';
-      b.querySelector(".t").textContent = s.title;
-      b.querySelector(".a").textContent = s.artist + "　／　" + s.no;
+      /* 曲名が未設定なら番号を大きく表示 */
+      b.querySelector(".t").textContent = s.title || s.no;
+      var aEl = b.querySelector(".a");
+      if(s.title){ aEl.textContent = (s.artist ? s.artist + "　／　" : "") + s.no; } else { aEl.remove(); }
       var nEl = b.querySelector(".n");
       if(s.note){ nEl.textContent = s.note; } else { nEl.remove(); }
       b.addEventListener("click", function(){
